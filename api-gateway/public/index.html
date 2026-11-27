@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnippetShare — Instant Code Sharing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================
+       STRICT 4-COLOR EDITORIAL DESIGN SYSTEM
+       1. Obsidian Black : #101010
+       2. Electric Orange: #FF5A1F
+       3. Warm Ivory     : #F5F2EA
+       4. Graphite       : #292929
+       ========================================================== */
+    :root {
+      --obsidian: #101010;
+      --orange: #FF5A1F;
+      --ivory: #F5F2EA;
+      --graphite: #292929;
+
+      /* Opacity-derived surface & border tokens from the 4 base colors */
+      --bg-canvas: #101010;
+      --bg-surface: #1A1A1A;
+      --bg-graphite: #292929;
+      --bg-graphite-hover: rgba(41, 41, 41, 0.82);
+
+      --border-subtle: rgba(245, 242, 234, 0.10);
+      --border-medium: rgba(245, 242, 234, 0.18);
+      --border-strong: rgba(245, 242, 234, 0.30);
+      --border-orange: rgba(255, 90, 31, 0.55);
+
+      --text-primary: #F5F2EA;
+      --text-secondary: rgba(245, 242, 234, 0.72);
+      --text-muted: rgba(245, 242, 234, 0.46);
+      --text-faint: rgba(245, 242, 234, 0.28);
+
+      --orange-soft: rgba(255, 90, 31, 0.12);
+      --orange-tint: rgba(255, 90, 31, 0.06);
+
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --radius-s: 6px;
+      --radius-m: 8px;
+      --radius-l: 12px;
+      --radius-pill: 9999px;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace;
+
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.45);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+      --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      font-size: 15px;
+      scroll-behavior: smooth;
+      background: var(--obsidian);
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--obsidian);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* Subtle editorial grain texture (inline SVG, zero network overhead) */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Architectural ambient orange warmth in upper-center canvas */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1000px, 120vw);
+      height: 520px;
+      background: radial-gradient(ellipse 52% 55% at 50% 35%, rgba(255, 90, 31, 0.09) 0%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    ::selection { background: var(--orange); color: var(--obsidian); }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ==========================================================
+       LAYOUT
+       ========================================================== */
+    .page-wrapper {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding-bottom: 88px;
+    }
+
+    .mx-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ==========================================================
+       TOP NAVBAR — Obsidian glass, Electric Orange active state
+       ========================================================== */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(16, 16, 16, 0.86);
+      backdrop-filter: saturate(140%) blur(16px);
+      -webkit-backdrop-filter: saturate(140%) blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .navbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--ivory);
+      letter-spacing: -0.03em;
+      flex-shrink: 0;
+      transition: opacity 0.16s var(--ease);
+    }
+    .logo:hover { opacity: 0.88; }
+
+    .logo-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s var(--ease);
+    }
+    .logo:hover .logo-mark { transform: rotate(-4deg) scale(1.04); }
+    .logo-mark svg { width: 16px; height: 16px; color: var(--obsidian); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      position: relative;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: var(--radius-s);
+      cursor: pointer;
+      transition: color 0.16s var(--ease), background 0.16s var(--ease);
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--ivory);
+      background: rgba(245, 242, 234, 0.05);
+    }
+
+    .nav-link.active {
+      color: var(--ivory);
+      background: var(--graphite);
+      border-color: rgba(245, 242, 234, 0.12);
+    }
+    .nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -1px;
+      height: 2px;
+      background: var(--orange);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .health-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      font-weight: 500;
+      background: var(--graphite);
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .health-dot {
+      position: relative;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--orange);
+    }
+    .health-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 90, 31, 0.55);
+      animation: pulseRing 2.4s var(--ease) infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.7); opacity: 0.85; }
+      75%, 100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .avatar-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--graphite);
+      border: 1px solid var(--border-medium);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ivory);
+      cursor: pointer;
+      transition: transform 0.18s var(--ease), border-color 0.18s var(--ease), background 0.18s var(--ease);
+    }
+    .avatar-btn:hover {
+      transform: scale(1.06);
+      border-color: var(--orange);
+    }
+    .avatar-btn.signed-in {
+      background: var(--ivory);
+      color: var(--obsidian);
+      border-color: var(--ivory);
+    }
+    .avatar-btn.signed-in:hover {
+      background: var(--orange);
+      color: var(--obsidian);
+      border-color: var(--orange);
+    }
+
+    /* ==========================================================
+       BUTTONS
+       ========================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-s);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s var(--ease);
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--orange);
+      color: var(--obsidian);
+      border-color: var(--orange);
+      font-weight: 700;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--graphite);
+      color: var(--ivory);
+      border-color: var(--border-medium);
+    }
+    .btn-secondary:hover {
+      background: var(--ivory);
+      color: var(--obsidian);
+      border-color: var(--ivory);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-s);
+      cursor: pointer;
+      transition: color 0.15s var(--ease), background 0.15s var(--ease);
+    }
+    .btn-ghost:hover {
+      color: var(--ivory);
+      background: rgba(245, 242, 234, 0.08);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--orange);
+      border: 1px solid rgba(255, 90, 31, 0.35);
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-s);
+      cursor: pointer;
+      transition: all 0.16s var(--ease);
+    }
+    .btn-danger-ghost:hover {
+      background: var(--orange);
+      color: var(--obsidian);
+      border-color: var(--orange);
+    }
+
+    .btn-lg {
+      padding: 12px 24px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border-radius: var(--radius-m);
+    }
+
+    .btn-block { width: 100%; }
+
+    /* ==========================================================
+       FORM CONTROLS
+       ========================================================== */
+    .input-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .input {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px;
+      background: var(--graphite);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-m);
+      color: var(--ivory);
+      font-size: 0.9rem;
+      font-family: inherit;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.18s var(--ease), background 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+    .input:hover {
+      border-color: var(--border-medium);
+    }
+    .input:focus {
+      background: #1F1F1F;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px var(--orange-soft);
+    }
+    .input::placeholder { color: var(--text-faint); }
+
+    select.input {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23F5F2EA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 38px;
+    }
+    select.input option {
+      background: var(--obsidian);
+      color: var(--ivory);
+    }
+
+    /* ==========================================================
+       HERO SECTION — Editorial Centerpiece
+       ========================================================== */
+    .hero {
+      position: relative;
+      text-align: center;
+      padding: 64px 0 42px;
+    }
+
+    /* Subtle architectural geometric framing behind hero */
+    .hero-geo {
+      position: absolute;
+      inset: 12px 0 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .hero-geo-grid {
+      width: 100%;
+      max-width: 820px;
+      height: 100%;
+      border-left: 1px solid rgba(245, 242, 234, 0.04);
+      border-right: 1px solid rgba(245, 242, 234, 0.04);
+      position: relative;
+    }
+    .hero-geo-grid::before {
+      content: '{ }';
+      position: absolute;
+      top: 10px;
+      right: 24px;
+      font-family: var(--font-mono);
+      font-size: 6.5rem;
+      font-weight: 800;
+      color: rgba(245, 242, 234, 0.025);
+      letter-spacing: -0.05em;
+      user-select: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 14px;
+      background: var(--graphite);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-pill);
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+    }
+
+    .hero-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      background: var(--orange);
+    }
+
+    /* ==========================================================
+       CINEMATIC 3-TRACK HERO MARQUEE
+       ========================================================== */
+    .hero-marquee-stage {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      overflow: hidden;
+      margin-bottom: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+    }
+
+    .marquee-row {
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      will-change: transform;
+    }
+
+    .marquee-group {
+      display: flex;
+      align-items: baseline;
+      flex-shrink: 0;
+      gap: 0.42em;
+      padding-right: 0.42em;
+    }
+
+    .marquee-item {
+      font-size: clamp(3.1rem, 8.2vw, 6.2rem);
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 0.96;
+      text-transform: uppercase;
+      white-space: nowrap;
+      user-select: none;
+      color: var(--ivory);
+    }
+
+    .marquee-row--accent .marquee-item {
+      color: var(--orange);
+    }
+
+    /* Independent track directions & speeds */
+    .marquee-track--code {
+      animation: marqueeRTL 18s linear infinite;
+    }
+    .marquee-track--link {
+      animation: marqueeLTR 23s linear infinite;
+    }
+    .marquee-track--instantly {
+      animation: marqueeRTL 15s linear infinite;
+    }
+
+    @keyframes marqueeRTL {
+      0%   { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    @keyframes marqueeLTR {
+      0%   { transform: translate3d(-50%, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .hero p {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin: 0 auto 30px;
+      line-height: 1.65;
+      font-weight: 400;
+    }
+
+    /* ==========================================================
+       COMMAND BAR (SEARCH / LOOKUP)
+       ========================================================== */
+    .command-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 580px;
+      margin: 0 auto 44px;
+      padding: 6px 6px 6px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-m);
+      transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+      box-shadow: var(--shadow-md);
+    }
+    .command-bar:hover { border-color: var(--border-strong); }
+    .command-bar:focus-within {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 3px var(--orange-soft), var(--shadow-md);
+    }
+
+    .command-bar svg { color: var(--text-muted); flex-shrink: 0; transition: color 0.18s; }
+    .command-bar:focus-within svg { color: var(--orange); }
+
+    .command-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      color: var(--ivory);
+      font-size: 0.9rem;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+    .command-input::placeholder { color: var(--text-faint); }
+
+    .command-bar .btn { flex-shrink: 0; }
+
+    /* ==========================================================
+       CODE EDITOR — SIGNATURE COMPONENT
+       ========================================================== */
+    .editor-card {
+      background: var(--graphite);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-l);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 18px;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .editor-card:focus-within {
+      border-color: var(--border-orange);
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 90, 31, 0.2);
+    }
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: #1E1E1E;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .dot-r, .dot-y, .dot-g {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .dot-r { background: var(--orange); }
+    .dot-y { background: rgba(245, 242, 234, 0.28); }
+    .dot-g { background: rgba(245, 242, 234, 0.14); }
+
+    .tab-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      background: var(--obsidian);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-s);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--ivory);
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .tab-pill::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--orange);
+    }
+
+    .tab-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--orange);
+      flex-shrink: 0;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .title-row {
+      padding: 14px 20px 0;
+      background: #171717;
+    }
+
+    .title-field {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 6px 0 11px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--ivory);
+      outline: none;
+      font-family: inherit;
+      letter-spacing: -0.02em;
+      transition: border-color 0.18s var(--ease);
+    }
+    .title-field::placeholder { color: var(--text-faint); font-weight: 500; }
+    .title-field:focus { border-color: var(--orange); }
+
+    .editor-body {
+      display: flex;
+      height: 300px;
+      min-height: 240px;
+      max-height: 560px;
+      background: var(--obsidian);
+    }
+
+    .gutter {
+      width: 50px;
+      padding: 16px 12px 16px 6px;
+      background: #141414;
+      border-right: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: rgba(245, 242, 234, 0.36);
+      text-align: right;
+      line-height: 1.65;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .code-textarea {
+      flex: 1;
+      padding: 16px 18px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--ivory);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      line-height: 1.65;
+      resize: vertical;
+      height: 100%;
+      min-height: 240px;
+      tab-size: 2;
+      overflow: auto;
+    }
+    .code-textarea::placeholder { color: var(--text-faint); }
+
+    .editor-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px;
+      background: #1E1E1E;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    /* Config row under editor */
+    .config-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .config-group { display: flex; flex-direction: column; }
+
+    /* Burn after read — Intentional Security Card */
+    .burn-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      background: var(--graphite);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-m);
+      margin-bottom: 18px;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+    .burn-row:hover { border-color: var(--border-medium); }
+    .burn-row.active {
+      border-color: var(--orange);
+      background: linear-gradient(90deg, rgba(255, 90, 31, 0.11) 0%, rgba(41, 41, 41, 0.9) 100%);
+    }
+
+    .burn-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .burn-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-s);
+      background: var(--obsidian);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: color 0.2s, background 0.2s, border-color 0.2s;
+    }
+    .burn-row.active .burn-icon {
+      color: var(--obsidian);
+      background: var(--orange);
+      border-color: var(--orange);
+    }
+
+    .burn-info h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ivory);
+      letter-spacing: -0.01em;
+    }
+    .burn-row.active .burn-info h4 {
+      color: var(--orange);
+    }
+    .burn-info p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+
+    /* Toggle */
+    .toggle {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: var(--obsidian);
+      border-radius: 13px;
+      cursor: pointer;
+      transition: background 0.2s var(--ease), border-color 0.2s var(--ease);
+      border: 1px solid var(--border-medium);
+    }
+    .toggle-track::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: var(--ivory);
+      border-radius: 50%;
+      transition: transform 0.2s var(--ease), background 0.2s var(--ease);
+    }
+    .toggle input:checked + .toggle-track {
+      background: var(--orange);
+      border-color: var(--orange);
+    }
+    .toggle input:checked + .toggle-track::before {
+      transform: translateX(20px);
+      background: var(--obsidian);
+    }
+
+    /* ==========================================================
+       PUBLISH BUTTON — DOMINANT ELECTRIC ORANGE CTA
+       ========================================================== */
+    .publish-btn {
+      width: 100%;
+      height: 54px;
+      padding: 0 24px;
+      font-size: 1rem;
+      font-weight: 800;
+      background: var(--orange);
+      color: var(--obsidian);
+      border: 1px solid var(--orange);
+      border-radius: var(--radius-m);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: transform 0.18s var(--ease), filter 0.18s var(--ease), box-shadow 0.18s var(--ease), opacity 0.18s;
+      font-family: inherit;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+      box-shadow: var(--shadow-md);
+    }
+    .publish-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+    }
+    .publish-btn:active:not(:disabled) {
+      transform: translateY(0) scale(0.992);
+      filter: brightness(0.96);
+    }
+    .publish-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .publish-btn .kbd {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      background: rgba(16, 16, 16, 0.14);
+      border: 1px solid rgba(16, 16, 16, 0.24);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      color: var(--obsidian);
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(16, 16, 16, 0.28);
+      border-top-color: var(--obsidian);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Success output */
+    .success-banner {
+      margin-top: 20px;
+      padding: 18px;
+      background: var(--graphite);
+      border: 1px solid var(--orange);
+      border-radius: var(--radius-m);
+      box-shadow: var(--shadow-md);
+      animation: fadeUp 0.22s var(--ease);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .success-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .success-check {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .success-check svg { width: 13px; height: 13px; color: var(--obsidian); }
+
+    .success-header span {
+      font-weight: 700;
+      color: var(--ivory);
+      font-size: 0.9rem;
+      letter-spacing: -0.01em;
+    }
+
+    .link-row {
+      display: flex;
+      gap: 8px;
+      background: var(--obsidian);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-s);
+      padding: 5px 5px 5px 14px;
+      align-items: center;
+    }
+
+    .link-display {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: var(--orange);
+      background: transparent;
+      border: none;
+      outline: none;
+      min-width: 0;
+      font-weight: 600;
+    }
+
+    /* ==========================================================
+       VIEWER PANEL
+       ========================================================== */
+    .viewer-panel {
+      background: var(--graphite);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-l);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 28px;
+      animation: fadeUp 0.22s var(--ease);
+    }
+
+    .viewer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: #1E1E1E;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .viewer-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .viewer-meta h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ivory);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge, .micro-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      background: var(--obsidian);
+      color: var(--ivory);
+      border: 1px solid var(--border-medium);
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .badge-javascript, .badge-js,
+    .badge-python, .badge-py,
+    .badge-rust, .badge-go {
+      border-color: rgba(255, 90, 31, 0.45);
+      color: var(--orange);
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .burned-banner {
+      padding: 12px 18px;
+      background: var(--orange-soft);
+      border-bottom: 1px solid rgba(255, 90, 31, 0.35);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--ivory);
+    }
+    .burned-banner strong { color: var(--orange); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.78rem; }
+
+    .code-view {
+      background: var(--obsidian);
+      max-height: 520px;
+      overflow: auto;
+    }
+
+    .code-view pre {
+      margin: 0;
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: rgba(245, 242, 234, 0.86);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* 4-Color Harmonious Syntax Highlighting */
+    .tok-kw { color: var(--orange); font-weight: 600; }
+    .tok-str { color: var(--ivory); }
+    .tok-cmt { color: rgba(245, 242, 234, 0.36); font-style: italic; }
+    .tok-num { color: rgba(255, 90, 31, 0.82); }
+
+    /* ==========================================================
+       LIST SECTION (Trending / My Snippets)
+       ========================================================== */
+    .section-view {
+      padding: 40px 0;
+      animation: fadeUp 0.2s var(--ease);
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .section-heading h3 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--ivory);
+    }
+
+    .section-heading .sub {
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 10px;
+    }
+
+    .items-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      background: var(--border-subtle);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-m);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 18px;
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: background 0.15s var(--ease);
+      gap: 12px;
+    }
+    .item-row:hover { background: var(--graphite); }
+    .item-row:hover .item-title { color: var(--orange); }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .rank {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--obsidian);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rank-gold {
+      background: var(--orange);
+      color: var(--obsidian);
+      border-color: var(--orange);
+    }
+    .rank-silver {
+      background: var(--ivory);
+      color: var(--obsidian);
+      border-color: var(--ivory);
+    }
+    .rank-bronze {
+      background: var(--graphite);
+      color: var(--ivory);
+      border-color: var(--border-strong);
+    }
+
+    .item-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 420px;
+      transition: color 0.15s;
+    }
+
+    .item-tags {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .view-count {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 52px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-m);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* ==========================================================
+       MODALS
+       ========================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 16, 16, 0.82);
+      backdrop-filter: blur(10px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      animation: fadeIn 0.15s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-l);
+      width: 100%;
+      max-width: 420px;
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      animation: dialogIn 0.2s var(--ease);
+    }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .dialog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .dialog-header h3 {
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ivory);
+    }
+
+    .close-x {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-s);
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .close-x:hover { background: var(--graphite); color: var(--ivory); }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .auth-toggle {
+      display: flex;
+      background: var(--obsidian);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-s);
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 18px;
+    }
+    .auth-toggle-btn {
+      flex: 1;
+      padding: 7px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s var(--ease);
+    }
+    .auth-toggle-btn.active {
+      background: var(--graphite);
+      color: var(--ivory);
+    }
+
+    .form-error {
+      font-size: 0.82rem;
+      color: var(--orange);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    /* ==========================================================
+       TOAST
+       ========================================================== */
+    .toasts {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 11px 16px;
+      background: var(--graphite);
+      border: 1px solid var(--border-medium);
+      border-left: 3px solid var(--orange);
+      border-radius: var(--radius-s);
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ivory);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: slideIn 0.2s var(--ease);
+      max-width: 340px;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(16px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .hidden { display: none !important; }
+
+    /* ==========================================================
+       RESPONSIVE DESIGN & REDUCED MOTION
+       ========================================================== */
+    @media (max-width: 1024px) {
+      .marquee-item { font-size: clamp(2.75rem, 7.8vw, 4.6rem); }
+      .marquee-track--code { animation-duration: 20s; }
+      .marquee-track--link { animation-duration: 25s; }
+      .marquee-track--instantly { animation-duration: 17s; }
+    }
+
+    @media (max-width: 768px) {
+      .mx-container { padding: 0 16px; }
+      .navbar-inner { height: auto; min-height: 58px; padding: 10px 0; flex-wrap: wrap; }
+      .nav-left { gap: 12px; width: 100%; justify-content: space-between; }
+      .nav-right { position: absolute; right: 16px; top: 12px; }
+      .health-indicator { display: none; }
+      .nav-links {
+        width: 100%;
+        overflow-x: auto;
+        padding-top: 6px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .nav-link { padding: 6px 11px; font-size: 0.82rem; }
+      .hero { padding: 44px 0 28px; }
+      .hero-geo-grid::before { font-size: 4rem; right: 12px; }
+      .hero-marquee-stage { gap: 2px; margin-bottom: 20px; }
+      .marquee-item { font-size: clamp(2.15rem, 10.5vw, 3.1rem); }
+      .marquee-track--code { animation-duration: 14s; }
+      .marquee-track--link { animation-duration: 18s; }
+      .marquee-track--instantly { animation-duration: 12s; }
+      .hero p { font-size: 0.96rem; margin-bottom: 24px; }
+      .command-bar { margin-bottom: 30px; }
+      .config-row { grid-template-columns: 1fr; }
+      .editor-body { height: 250px; }
+      .editor-body .gutter { display: none; }
+      .item-title { max-width: 185px; }
+      .section-heading .sub { display: block; margin-left: 0; margin-top: 2px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track {
+        animation: none !important;
+        transform: none !important;
+        width: 100%;
+        justify-content: center;
+      }
+      .marquee-group[aria-hidden="true"],
+      .marquee-item[aria-hidden="true"] {
+        display: none;
+      }
+      .marquee-group {
+        padding-right: 0;
+        gap: 0;
+      }
+      .health-dot::after {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+  <!-- ========== NAVBAR ========== -->
+  <nav class="navbar">
+    <div class="mx-container navbar-inner">
+      <div class="nav-left">
+        <a href="/" class="logo">
+          <div class="logo-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <span>SnippetShare</span>
+        </a>
+        <div class="nav-links">
+          <button class="nav-link active" id="nav-create" onclick="showView('create')">Create</button>
+          <button class="nav-link" id="nav-trending" onclick="showView('trending')">Trending</button>
+          <button class="nav-link" id="nav-my" onclick="showView('my')">My Snippets</button>
+        </div>
+      </div>
+      <div class="nav-right">
+        <div class="health-indicator">
+          <span class="health-dot"></span>
+          <span>Operational</span>
+        </div>
+        <div id="auth-btn-wrap">
+          <button class="btn btn-secondary" onclick="openAuth()" style="font-size:0.8rem; padding:6px 14px;">Sign in</button>
+        </div>
+        <div id="user-chip-wrap" class="hidden">
+          <button class="avatar-btn signed-in" id="user-avatar-el" onclick="logout()" title="Click to sign out">U</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="mx-container">
+
+    <!-- ========== HERO (shown on create view) ========== -->
+    <div id="hero-section" class="hero">
+      <div class="hero-geo" aria-hidden="true">
+        <div class="hero-geo-grid"></div>
+      </div>
+      <div class="hero-badge">
+        <span class="dot"></span>
+        <span>Node.js · Express · MongoDB · Redis · Microservices</span>
+      </div>
+      <h2 class="sr-only">YOUR CODE. YOUR LINK. INSTANTLY.</h2>
+      <div class="hero-marquee-stage" aria-hidden="true">
+        <!-- Track 1: YOUR CODE. (Right to Left, 18s) -->
+        <div class="marquee-row">
+          <div class="marquee-track marquee-track--code">
+            <div class="marquee-group">
+              <span class="marquee-item">YOUR CODE.</span>
+              <span class="marquee-item" aria-hidden="true">YOUR CODE.</span>
+              <span class="marquee-item" aria-hidden="true">YOUR CODE.</span>
+              <span class="marquee-item" aria-hidden="true">YOUR CODE.</span>
+            </div>
+            <div class="marquee-group" aria-hidden="true">
+              <span class="marquee-item">YOUR CODE.</span>
+              <span class="marquee-item">YOUR CODE.</span>
+              <span class="marquee-item">YOUR CODE.</span>
+              <span class="marquee-item">YOUR CODE.</span>
+            </div>
+          </div>
+        </div>
+        <!-- Track 2: YOUR LINK. (Left to Right, 23s) -->
+        <div class="marquee-row">
+          <div class="marquee-track marquee-track--link">
+            <div class="marquee-group">
+              <span class="marquee-item">YOUR LINK.</span>
+              <span class="marquee-item" aria-hidden="true">YOUR LINK.</span>
+              <span class="marquee-item" aria-hidden="true">YOUR LINK.</span>
+              <span class="marquee-item" aria-hidden="true">YOUR LINK.</span>
+            </div>
+            <div class="marquee-group" aria-hidden="true">
+              <span class="marquee-item">YOUR LINK.</span>
+              <span class="marquee-item">YOUR LINK.</span>
+              <span class="marquee-item">YOUR LINK.</span>
+              <span class="marquee-item">YOUR LINK.</span>
+            </div>
+          </div>
+        </div>
+        <!-- Track 3: INSTANTLY. (Right to Left, 15s) -->
+        <div class="marquee-row marquee-row--accent">
+          <div class="marquee-track marquee-track--instantly">
+            <div class="marquee-group">
+              <span class="marquee-item">INSTANTLY.</span>
+              <span class="marquee-item" aria-hidden="true">INSTANTLY.</span>
+              <span class="marquee-item" aria-hidden="true">INSTANTLY.</span>
+              <span class="marquee-item" aria-hidden="true">INSTANTLY.</span>
+            </div>
+            <div class="marquee-group" aria-hidden="true">
+              <span class="marquee-item">INSTANTLY.</span>
+              <span class="marquee-item">INSTANTLY.</span>
+              <span class="marquee-item">INSTANTLY.</span>
+              <span class="marquee-item">INSTANTLY.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p>Paste code or text. Get a short, shareable link. Built with 3 microservices, Redis cache-aside pattern, and atomic burn-after-read self-destruction.</p>
+    </div>
+
+    <!-- ========== COMMAND BAR ========== -->
+    <div class="command-bar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input class="command-input" id="lookup-input" placeholder="Open snippet by shortcode…" onkeydown="if(event.key==='Enter') openByCode()" />
+      <button class="btn btn-secondary" onclick="openByCode()">Open</button>
+    </div>
+
+    <!-- ========== VIEWER ========== -->
+    <div id="viewer-wrap" class="viewer-panel hidden">
+      <div class="viewer-header">
+        <div class="viewer-meta">
+          <h3 id="v-title">Untitled</h3>
+          <span class="badge" id="v-lang">text</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="stat-row">
+            <span id="v-views">0 views</span>
+            <span>·</span>
+            <span id="v-code"></span>
+          </div>
+          <button class="btn-ghost" id="v-copy-btn" onclick="copyViewerCode(this)">Copy</button>
+          <button class="btn-ghost" onclick="closeViewer()">Close</button>
+        </div>
+      </div>
+      <div id="v-burn" class="burned-banner hidden">
+        <strong>Self-Destructed.</strong>
+        <span>This snippet was atomically deleted after a single read (Redis GETDEL + MongoDB findOneAndDelete).</span>
+      </div>
+      <div class="code-view">
+        <pre id="v-content"></pre>
+      </div>
+    </div>
+
+    <!-- ========== CREATE VIEW ========== -->
+    <div id="view-create">
+      <div class="editor-card">
+        <div class="editor-toolbar">
+          <div class="toolbar-left">
+            <div class="dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+            <div class="tab-pill"><span class="tab-dot"></span><span id="file-tab">snippet.js</span></div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn-ghost" onclick="loadTemplate('javascript')">JS example</button>
+            <button class="btn-ghost" onclick="loadTemplate('python')">Python example</button>
+            <button class="btn-ghost" onclick="clearEditor()">Clear</button>
+          </div>
+        </div>
+        <div class="title-row">
+          <input id="ed-title" class="title-field" placeholder="Untitled snippet" oninput="syncFileTab()" />
+        </div>
+        <div class="editor-body">
+          <div class="gutter" id="ed-gutter">1<br>2<br>3<br>4<br>5</div>
+          <textarea id="ed-code" class="code-textarea" placeholder="// Paste your code here…" oninput="syncGutter()" onscroll="document.getElementById('ed-gutter').scrollTop=this.scrollTop" onkeydown="editorKeys(event)"></textarea>
+        </div>
+        <div class="editor-status">
+          <span id="ed-stats">Ln 1 · 0 chars</span>
+          <span id="ed-meta">JavaScript · UTF-8 · 2 spaces</span>
+        </div>
+      </div>
+
+      <div class="config-row">
+        <div class="config-group">
+          <label class="input-label" for="ed-lang">Language</label>
+          <select id="ed-lang" class="input" onchange="syncFileTab()">
+            <option value="javascript">JavaScript</option>
+            <option value="python">Python</option>
+            <option value="bash">Bash</option>
+            <option value="sql">SQL</option>
+            <option value="json">JSON</option>
+            <option value="html">HTML</option>
+            <option value="css">CSS</option>
+            <option value="go">Go</option>
+            <option value="rust">Rust</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
+            <option value="text">Plain Text</option>
+          </select>
+        </div>
+        <div class="config-group">
+          <label class="input-label" for="ed-expiry">Expires</label>
+          <select id="ed-expiry" class="input">
+            <option value="">Never</option>
+            <option value="10">10 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="1440">24 hours</option>
+            <option value="10080">7 days</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="burn-row" id="burn-row">
+        <div class="burn-left">
+          <div class="burn-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <div class="burn-info">
+            <h4>Burn after read</h4>
+            <p>Snippet is permanently deleted after one view using atomic Redis GETDEL.</p>
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="ed-burn" onchange="document.getElementById('burn-row').classList.toggle('active', this.checked)" />
+          <span class="toggle-track"></span>
+        </label>
+      </div>
+
+      <button id="publish-btn" class="publish-btn" onclick="publish()">
+        <span>Publish snippet</span>
+        <span class="kbd">⌘ ↵</span>
+      </button>
+
+      <div id="success-wrap" class="success-banner hidden">
+        <div class="success-header">
+          <div class="success-check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>
+          <span>Published — cached in Redis</span>
+        </div>
+        <div class="link-row">
+          <input id="share-url" class="link-display" readonly />
+          <button class="btn btn-secondary" onclick="copyShareUrl(this)">Copy</button>
+          <button class="btn btn-secondary" onclick="openCreated()">View</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TRENDING VIEW ========== -->
+    <div id="view-trending" class="section-view hidden">
+      <div class="section-heading">
+        <h3>Trending<span class="sub">Top snippets by view count · Redis Sorted Set</span></h3>
+        <button class="btn btn-secondary" onclick="loadTrending()">Refresh</button>
+      </div>
+      <div id="trending-list"></div>
+    </div>
+
+    <!-- ========== MY SNIPPETS VIEW ========== -->
+    <div id="view-my" class="section-view hidden">
+      <div class="section-heading">
+        <h3>My snippets<span class="sub">JWT-authenticated endpoint</span></h3>
+        <button class="btn btn-secondary" onclick="loadMy()">Refresh</button>
+      </div>
+      <div id="my-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ========== AUTH MODAL ========== -->
+<div id="auth-overlay" class="overlay hidden" onclick="if(event.target===this) closeAuth()">
+  <div class="dialog">
+    <div class="dialog-header">
+      <h3>Sign in to SnippetShare</h3>
+      <button class="close-x" onclick="closeAuth()">×</button>
+    </div>
+    <div class="auth-toggle">
+      <button class="auth-toggle-btn active" id="at-login" onclick="setAuthMode('login')">Log in</button>
+      <button class="auth-toggle-btn" id="at-signup" onclick="setAuthMode('signup')">Create account</button>
+    </div>
+    <div class="form-stack">
+      <div>
+        <label class="input-label" for="auth-email">Email</label>
+        <input id="auth-email" class="input" type="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter') submitAuth()" />
+      </div>
+      <div>
+        <label class="input-label" for="auth-pass">Password</label>
+        <input id="auth-pass" class="input" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter') submitAuth()" />
+      </div>
+      <button id="auth-btn" class="btn btn-primary btn-lg btn-block" onclick="submitAuth()">Continue</button>
+      <div id="auth-err" class="form-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts container -->
+<div class="toasts" id="toasts"></div>
+
+<script>
+// =====================================================
+// STATE
+// =====================================================
+let token = localStorage.getItem('token');
+let email = localStorage.getItem('userEmail');
+let authMode = 'login';
+let createdSnippet = null;
+let viewingSnippet = null;
+let trendingCache = [];
+
+const EXT = {javascript:'js',python:'py',bash:'sh',sql:'sql',json:'json',html:'html',css:'css',go:'go',rust:'rs',java:'java',cpp:'cpp',csharp:'cs',text:'txt'};
+
+const TEMPLATES = {
+  javascript: `// Cache-aside pattern — Redis + MongoDB
+async function getSnippet(code) {
+  // 1. Check Redis (sub-millisecond)
+  const cached = await redis.get(\`snippet:\${code}\`);
+  if (cached) return JSON.parse(cached);
+
+  // 2. Fallback to MongoDB
+  const doc = await Snippet.findOne({ shortCode: code });
+  if (doc) {
+    await redis.set(\`snippet:\${code}\`, JSON.stringify(doc), 'EX', 900);
+  }
+  return doc;
+}`,
+  python: `# Rate limiter using Redis INCR + EXPIRE
+def check_rate_limit(redis, ip, limit=5, window=60):
+    key = f"ratelimit:{ip}"
+    count = redis.incr(key)
+    if count == 1:
+        redis.expire(key, window)
+    if count > limit:
+        raise HTTPException(status_code=429)
+    return count`
+};
+
+// =====================================================
+// INIT
+// =====================================================
+window.addEventListener('DOMContentLoaded', () => {
+  renderAuth();
+  syncGutter();
+  loadTrending();
+
+  const m = location.pathname.match(/^\/s\/([a-zA-Z0-9_-]+)$/);
+  if (m) {
+    document.getElementById('lookup-input').value = m[1];
+    openByCode();
+  }
+});
+
+// =====================================================
+// VIEWS
+// =====================================================
+function showView(v) {
+  ['create','trending','my'].forEach(id => {
+    document.getElementById('view-' + id).classList.toggle('hidden', id !== v);
+    document.getElementById('nav-' + id).classList.toggle('active', id === v);
+  });
+  document.getElementById('hero-section').classList.toggle('hidden', v !== 'create');
+  if (v === 'trending') loadTrending();
+  if (v === 'my') loadMy();
+}
+
+// =====================================================
+// EDITOR
+// =====================================================
+function syncGutter() {
+  const ta = document.getElementById('ed-code');
+  const g = document.getElementById('ed-gutter');
+  const lines = (ta.value.match(/\n/g) || []).length + 1;
+  let h = '';
+  for (let i = 1; i <= Math.max(lines, 5); i++) h += i + '<br>';
+  g.innerHTML = h;
+  const ch = ta.value.length;
+  document.getElementById('ed-stats').textContent = `Ln ${lines} · ${ch} chars`;
+}
+
+function syncFileTab() {
+  const title = document.getElementById('ed-title').value.trim();
+  const langSelect = document.getElementById('ed-lang');
+  const lang = langSelect.value;
+  const ext = EXT[lang] || 'txt';
+  document.getElementById('file-tab').textContent = title ? (title.includes('.') ? title : title + '.' + ext) : 'snippet.' + ext;
+  const langLabel = langSelect.options[langSelect.selectedIndex]?.text || lang;
+  const metaEl = document.getElementById('ed-meta');
+  if (metaEl) metaEl.textContent = `${langLabel} · UTF-8 · 2 spaces`;
+}
+
+function editorKeys(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); publish(); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart, end = t.selectionEnd;
+    t.value = t.value.substring(0, s) + '  ' + t.value.substring(end);
+    t.selectionStart = t.selectionEnd = s + 2;
+    syncGutter();
+  }
+}
+
+function loadTemplate(lang) {
+  document.getElementById('ed-code').value = TEMPLATES[lang] || '';
+  document.getElementById('ed-lang').value = lang;
+  document.getElementById('ed-title').value = 'example_' + lang;
+  syncGutter();
+  syncFileTab();
+  toast('Template loaded');
+}
+
+function clearEditor() {
+  document.getElementById('ed-code').value = '';
+  document.getElementById('ed-title').value = '';
+  syncGutter();
+  syncFileTab();
+}
+
+// =====================================================
+// PUBLISH
+// =====================================================
+async function publish() {
+  const content = document.getElementById('ed-code').value;
+  if (!content.trim()) return toast('Content is empty', true);
+
+  const btn = document.getElementById('publish-btn');
+  const prevHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span><span>Publishing…</span>';
+
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+
+  try {
+    const res = await fetch('/api/snippets', {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        title: document.getElementById('ed-title').value.trim() || 'Untitled',
+        content,
+        language: document.getElementById('ed-lang').value,
+        expiresInMinutes: document.getElementById('ed-expiry').value ? parseInt(document.getElementById('ed-expiry').value) : undefined,
+        burnAfterRead: document.getElementById('ed-burn').checked
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.error || 'Failed', true);
+
+    const url = location.origin + '/s/' + data.shortCode;
+    document.getElementById('share-url').value = url;
+    document.getElementById('success-wrap').classList.remove('hidden');
+    document.getElementById('success-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    createdSnippet = { shortCode: data.shortCode, title: document.getElementById('ed-title').value || 'Untitled', content, language: document.getElementById('ed-lang').value, _burned: document.getElementById('ed-burn').checked };
+
+    toast('Snippet published');
+  } catch (e) {
+    toast('Network error', true);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = prevHtml;
+  }
+}
+
+function flashCopyBtn(btnEl) {
+  if (!btnEl) return;
+  const orig = btnEl.textContent;
+  btnEl.textContent = 'Copied ✓';
+  setTimeout(() => { btnEl.textContent = orig; }, 1400);
+}
+
+function copyShareUrl(btnEl) {
+  navigator.clipboard.writeText(document.getElementById('share-url').value);
+  flashCopyBtn(btnEl);
+  toast('Link copied');
+}
+
+function openCreated() {
+  if (createdSnippet) {
+    document.getElementById('lookup-input').value = createdSnippet.shortCode;
+    openByCode();
+  }
+}
+
+// =====================================================
+// VIEWER
+// =====================================================
+function highlightCode(code, lang) {
+  if (!code) return '';
+  if (!lang || lang === 'text') return esc(code);
+  const tokenRegex = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(async|await|function|const|let|var|return|if|else|for|while|import|from|export|default|class|try|catch|throw|new|def|raise|in|not|and|or|True|False|None|SELECT|FROM|WHERE|INSERT|INTO|VALUES|UPDATE|DELETE|CREATE|TABLE|func|package|fn|pub|struct|impl|public|private|void|int|string|bool|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b/g;
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = tokenRegex.exec(code)) !== null) {
+    if (m.index > last) out += esc(code.slice(last, m.index));
+    if (m[1]) out += '<span class="tok-cmt">' + esc(m[1]) + '</span>';
+    else if (m[2]) out += '<span class="tok-str">' + esc(m[2]) + '</span>';
+    else if (m[3]) out += '<span class="tok-kw">' + esc(m[3]) + '</span>';
+    else if (m[4]) out += '<span class="tok-num">' + esc(m[4]) + '</span>';
+    last = tokenRegex.lastIndex;
+  }
+  if (last < code.length) out += esc(code.slice(last));
+  return out;
+}
+
+async function openByCode() {
+  const code = (document.getElementById('lookup-input').value || '').trim();
+  if (!code) return;
+
+  try {
+    const res = await fetch('/api/snippets/' + code);
+    const data = await res.json();
+    if (!res.ok) return toast(data.error || 'Not found', true);
+
+    viewingSnippet = data;
+    const lang = (data.language || 'text').toLowerCase();
+    document.getElementById('v-title').textContent = data.title || 'Untitled';
+    const langBadge = document.getElementById('v-lang');
+    langBadge.textContent = data.language || 'text';
+    langBadge.className = 'badge badge-' + lang;
+    document.getElementById('v-views').textContent = (data.viewCount || 0) + ' views';
+    document.getElementById('v-code').textContent = data.shortCode;
+    document.getElementById('v-content').innerHTML = highlightCode(data.content, lang);
+    document.getElementById('v-burn').classList.toggle('hidden', !data._burned);
+    document.getElementById('viewer-wrap').classList.remove('hidden');
+    document.getElementById('viewer-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { toast('Network error', true); }
+}
+
+function closeViewer() { document.getElementById('viewer-wrap').classList.add('hidden'); }
+
+function copyViewerCode(btnEl) {
+  if (!viewingSnippet) return;
+  navigator.clipboard.writeText(viewingSnippet.content);
+  flashCopyBtn(btnEl || document.getElementById('v-copy-btn'));
+  toast('Code copied');
+}
+
+// =====================================================
+// TRENDING
+// =====================================================
+async function loadTrending() {
+  const el = document.getElementById('trending-list');
+  try {
+    const res = await fetch('/api/snippets/trending');
+    const data = await res.json();
+    trendingCache = data;
+
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state">No trending snippets yet. Create your first one.</div>';
+      return;
+    }
+
+    el.innerHTML = '<div class="items-grid">' + data.map((s, i) => {
+      const rc = i === 0 ? 'rank-gold' : i === 1 ? 'rank-silver' : i === 2 ? 'rank-bronze' : '';
+      const lang = (s.language || 'text').toLowerCase();
+      return `<div class="item-row" onclick="document.getElementById('lookup-input').value='${s.shortCode}'; openByCode();">
+        <div class="item-left">
+          <div class="rank ${rc}">${i + 1}</div>
+          <div>
+            <div class="item-title">${esc(s.title)}</div>
+            <div class="item-tags"><span class="micro-badge badge-${lang}">${s.language || 'text'}</span></div>
+          </div>
+        </div>
+        <div class="item-right">
+          <span class="view-count">${s.views} views</span>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Failed to load trending.</div>';
+  }
+}
+
+// =====================================================
+// MY SNIPPETS
+// =====================================================
+async function loadMy() {
+  const el = document.getElementById('my-list');
+  if (!token) {
+    el.innerHTML = '<div class="empty-state">Sign in to view your snippets.<br><br><button class="btn btn-secondary" onclick="openAuth()">Sign in</button></div>';
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/snippets/my', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) {
+      el.innerHTML = '<div class="empty-state">Session expired. Please sign in again.</div>';
+      return;
+    }
+    const data = await res.json();
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state">No snippets yet.</div>';
+      return;
+    }
+
+    el.innerHTML = '<div class="items-grid">' + data.map(s => {
+      const lang = (s.language || 'text').toLowerCase();
+      return `<div class="item-row">
+      <div class="item-left" onclick="document.getElementById('lookup-input').value='${s.shortCode}'; openByCode();" style="cursor:pointer;">
+        <div>
+          <div class="item-title">${esc(s.title)}</div>
+          <div class="item-tags">
+            <span class="micro-badge badge-${lang}">${s.language || 'text'}</span>
+            <span class="view-count">${s.viewCount} views</span>
+          </div>
+        </div>
+      </div>
+      <div class="item-right">
+        <button class="btn-danger-ghost" onclick="delSnippet('${s.shortCode}', event)">Delete</button>
+      </div>
+    </div>`;
+    }).join('') + '</div>';
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Error loading snippets.</div>';
+  }
+}
+
+async function delSnippet(code, e) {
+  e.stopPropagation();
+  if (!confirm('Delete this snippet permanently?')) return;
+  try {
+    const res = await fetch('/api/snippets/' + code, { method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) return toast('Error deleting', true);
+    toast('Deleted');
+    loadMy();
+    loadTrending();
+  } catch (e) { toast('Network error', true); }
+}
+
+// =====================================================
+// AUTH
+// =====================================================
+function openAuth() { document.getElementById('auth-overlay').classList.remove('hidden'); document.getElementById('auth-err').textContent = ''; }
+function closeAuth() { document.getElementById('auth-overlay').classList.add('hidden'); }
+
+function setAuthMode(m) {
+  authMode = m;
+  document.getElementById('at-login').classList.toggle('active', m === 'login');
+  document.getElementById('at-signup').classList.toggle('active', m === 'signup');
+  document.getElementById('auth-btn').textContent = m === 'login' ? 'Sign in' : 'Create account';
+}
+
+async function submitAuth() {
+  const e = document.getElementById('auth-email').value.trim();
+  const p = document.getElementById('auth-pass').value;
+  const errEl = document.getElementById('auth-err');
+  if (!e || !p) return errEl.textContent = 'Email and password required.';
+
+  const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+  try {
+    const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, password: p }) });
+    const data = await res.json();
+    if (!res.ok) return errEl.textContent = data.error || 'Failed';
+
+    token = data.token;
+    email = e;
+    localStorage.setItem('token', token);
+    localStorage.setItem('userEmail', email);
+    renderAuth();
+    closeAuth();
+    toast('Welcome, ' + e);
+    loadMy();
+  } catch (err) { errEl.textContent = 'Network error'; }
+}
+
+function logout() {
+  token = null; email = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('userEmail');
+  renderAuth();
+  toast('Signed out');
+}
+
+function renderAuth() {
+  const authW = document.getElementById('auth-btn-wrap');
+  const userW = document.getElementById('user-chip-wrap');
+  const avatarEl = document.getElementById('user-avatar-el');
+
+  if (token) {
+    authW.classList.add('hidden');
+    userW.classList.remove('hidden');
+    avatarEl.textContent = (email || 'U').charAt(0).toUpperCase();
+    avatarEl.title = 'Signed in as ' + (email || '') + ' — click to sign out';
+  } else {
+    authW.classList.remove('hidden');
+    userW.classList.add('hidden');
+  }
+}
+
+// =====================================================
+// TOAST
+// =====================================================
+function toast(msg, isErr) {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = '<span>' + (isErr ? '✕' : '✓') + '</span><span>' + esc(msg) + '</span>';
+  if (isErr) t.style.borderColor = '#FF5A1F';
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 2800);
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+</script>
+
+</body>
+</html>

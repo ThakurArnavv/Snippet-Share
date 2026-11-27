@@ -1,0 +1,69 @@
+# ============================================================
+# Docker Compose for Snippet Share
+# Starts MongoDB, Redis, and our 3 microservices.
+# Run with: docker compose up --build
+# ============================================================
+
+services:
+  # --- Infrastructure ---
+
+  # MongoDB: our main database for users and snippets
+  mongo:
+    image: mongo:7
+    # Port not exposed to host (27017 already in use locally)
+    # Services connect via Docker network using hostname "mongo"
+    volumes:
+      - mongo-data:/data/db
+
+  # Redis: used for caching, rate limiting, and trending leaderboard
+  redis:
+    image: redis:7-alpine
+    # Port not exposed to host to avoid conflicts
+    # Services connect via Docker network using hostname "redis"
+
+  # --- Our Microservices ---
+
+  # Auth Service: handles signup and login (port 3001)
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - MONGO_URI=mongodb://mongo:27017/snippetshare
+      - JWT_SECRET=super-secret-key-change-in-production
+    depends_on:
+      - mongo
+
+  # Snippet Service: handles all snippet CRUD operations (port 3002)
+  snippet-service:
+    build: ./snippet-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - MONGO_URI=mongodb://mongo:27017/snippetshare
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=super-secret-key-change-in-production
+    depends_on:
+      - mongo
+      - redis
+
+  # API Gateway: the single entry point for the frontend (port 3000)
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - SNIPPET_SERVICE_URL=http://snippet-service:3002
+    depends_on:
+      - auth-service
+      - snippet-service
+      - redis
+
+# Named volume so MongoDB data survives container restarts
+volumes:
+  mongo-data:
