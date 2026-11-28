@@ -1,0 +1,57 @@
+# ============================================================
+# Render Blueprint – deploys all 3 microservices for free
+# Just connect your GitHub repo on Render and it auto-deploys.
+# ============================================================
+
+services:
+  # --- Auth Service (signup + login) ---
+  - type: web
+    name: snippetshare-auth
+    runtime: node
+    plan: free
+    rootDir: auth-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: MONGO_URI
+        value: mongodb+srv://SnippetShare:bEkF28Ldpg4WLS1C@cluster0.bjgkoev.mongodb.net/snippetshare
+      - key: JWT_SECRET
+        value: VLIuAFadhl0XFVyaLTe2MS+mv4d2baw3eD/FlBB0Y/o=
+
+  # --- Snippet Service (CRUD + caching + trending) ---
+  - type: web
+    name: snippetshare-snippet
+    runtime: node
+    plan: free
+    rootDir: snippet-service
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: MONGO_URI
+        value: mongodb+srv://SnippetShare:bEkF28Ldpg4WLS1C@cluster0.bjgkoev.mongodb.net/snippetshare
+      - key: REDIS_URL
+        value: rediss://default:gQAAAAAAA2XUAAIgcDJlYzA2MmFmYWM2NzU0MGY5YTczZGY1ODcyNGU4NjAzMw@sunny-scorpion-222676.upstash.io:6379
+      - key: JWT_SECRET
+        value: VLIuAFadhl0XFVyaLTe2MS+mv4d2baw3eD/FlBB0Y/o=
+
+  # --- API Gateway (entry point, proxy, rate limiter, frontend) ---
+  - type: web
+    name: snippetshare-gateway
+    runtime: node
+    plan: free
+    rootDir: api-gateway
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: REDIS_URL
+        value: rediss://default:gQAAAAAAA2XUAAIgcDJlYzA2MmFmYWM2NzU0MGY5YTczZGY1ODcyNGU4NjAzMw@sunny-scorpion-222676.upstash.io:6379
+      - key: AUTH_SERVICE_URL
+        fromService:
+          type: web
+          name: snippetshare-auth
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: SNIPPET_SERVICE_URL
+        fromService:
+          type: web
+          name: snippetshare-snippet
+          envVarKey: RENDER_EXTERNAL_URL

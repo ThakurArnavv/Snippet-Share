@@ -28,41 +28,39 @@ services:
     build: ./auth-service
     ports:
       - "3001:3001"
+    env_file: .env
     environment:
       - PORT=3001
-      - MONGO_URI=mongodb://mongo:27017/snippetshare
-      - JWT_SECRET=super-secret-key-change-in-production
     depends_on:
       - mongo
+    restart: unless-stopped
 
   # Snippet Service: handles all snippet CRUD operations (port 3002)
   snippet-service:
     build: ./snippet-service
     ports:
       - "3002:3002"
+    env_file: .env
     environment:
       - PORT=3002
-      - MONGO_URI=mongodb://mongo:27017/snippetshare
-      - REDIS_URL=redis://redis:6379
-      - JWT_SECRET=super-secret-key-change-in-production
     depends_on:
       - mongo
       - redis
+    restart: unless-stopped
 
   # API Gateway: the single entry point for the frontend (port 3000)
   api-gateway:
     build: ./api-gateway
     ports:
       - "3000:3000"
+    env_file: .env
     environment:
       - PORT=3000
-      - REDIS_URL=redis://redis:6379
-      - AUTH_SERVICE_URL=http://auth-service:3001
-      - SNIPPET_SERVICE_URL=http://snippet-service:3002
     depends_on:
       - auth-service
       - snippet-service
       - redis
+    restart: unless-stopped
 
 # Named volume so MongoDB data survives container restarts
 volumes:
